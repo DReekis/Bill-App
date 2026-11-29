@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/session.dart';
+import '../../data/repositories.dart';
 import '../../sync/sync_engine.dart';
 import '../../sync/sync_badge.dart';
 import '../../utils/widgets.dart';
@@ -38,7 +39,7 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _index = 0;
   // bumped after a quick action writes, to force the visible tab to reload
   int _dataVersion = 0;
@@ -53,15 +54,39 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       SyncEngine.instance.refreshPending();
       final session = context.read<Session>();
       if (session.isCloudLinked) {
         SyncEngine.instance.startAutoSync();
-        SyncEngine.instance.syncNow(force: true);
+        SubscriptionService.instance.autoSyncWithServer().then((_) {
+          SyncEngine.instance.syncNow(force: true);
+          if (mounted) {
+            FreeTierPaywallDialog.showIfFree(context);
+          }
+        });
+      } else {
+        FreeTierPaywallDialog.showIfFree(context);
       }
-      FreeTierPaywallDialog.showIfFree(context);
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      SubscriptionService.instance.autoSyncWithServer();
+      final session = Repository.instance.session;
+      if (session.isCloudLinked) {
+        SyncEngine.instance.syncNow();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   Future<void> _syncNow() async {

@@ -256,20 +256,30 @@ class _EWayBillSheetState extends State<EWayBillSheet> {
     final ewbDate = inv.ewbDate ?? '—';
     final validUntil = inv.ewbValidUntil ?? '—';
     final vehicleNo = inv.vehicleNumber ?? _vehicleCtrl.text;
+    final mediaQuery = MediaQuery.of(context);
+    final bottomInset = mediaQuery.viewInsets.bottom;
+    final availableHeight = mediaQuery.size.height - bottomInset;
 
-    return Container(
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.90),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+    return AnimatedPadding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      child: Container(
+        constraints: BoxConstraints(
+          maxHeight: (availableHeight * 0.90).clamp(320.0, mediaQuery.size.height * 0.90),
+        ),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
               Center(
                 child: Container(
                   width: 40,
@@ -455,6 +465,9 @@ class _EWayBillSheetState extends State<EWayBillSheet> {
                 // Creation Form
                 Flexible(
                   child: SingleChildScrollView(
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.only(bottom: 24),
+                    physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -464,6 +477,7 @@ class _EWayBillSheetState extends State<EWayBillSheet> {
                           label: 'Vehicle Number *',
                           hint: 'e.g. KA01AB1234',
                           icon: Icons.directions_car_outlined,
+                          scrollPadding: const EdgeInsets.only(bottom: 120, top: 20),
                         ),
                         const SizedBox(height: 12),
 
@@ -477,6 +491,7 @@ class _EWayBillSheetState extends State<EWayBillSheet> {
                                 hint: '50',
                                 keyboardType: TextInputType.number,
                                 icon: Icons.straighten_rounded,
+                                scrollPadding: const EdgeInsets.only(bottom: 120, top: 20),
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -510,6 +525,7 @@ class _EWayBillSheetState extends State<EWayBillSheet> {
                                 label: 'Transporter Name (Optional)',
                                 hint: 'e.g. VRL Logistics',
                                 icon: Icons.business_outlined,
+                                scrollPadding: const EdgeInsets.only(bottom: 120, top: 20),
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -519,6 +535,7 @@ class _EWayBillSheetState extends State<EWayBillSheet> {
                                 label: 'LR / RR No (Optional)',
                                 hint: 'e.g. LR-9081',
                                 icon: Icons.receipt_outlined,
+                                scrollPadding: const EdgeInsets.only(bottom: 120, top: 20),
                               ),
                             ),
                           ],
@@ -555,6 +572,7 @@ class _EWayBillSheetState extends State<EWayBillSheet> {
           ),
         ),
       ),
+    ),
     );
   }
 

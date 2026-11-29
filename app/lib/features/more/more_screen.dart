@@ -72,16 +72,23 @@ class _MoreTabState extends State<MoreTab> {
     await SyncEngine.instance.refreshPending();
     if (!mounted) return;
     setState(() => business = b);
+    SubscriptionService.instance.autoSyncWithServer();
   }
 
   @override
   void initState() {
     super.initState();
+    SubscriptionService.instance.addListener(_onSubChanged);
     _load();
+  }
+
+  void _onSubChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    SubscriptionService.instance.removeListener(_onSubChanged);
     _searchController.dispose();
     super.dispose();
   }

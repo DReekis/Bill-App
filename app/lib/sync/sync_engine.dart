@@ -101,9 +101,15 @@ class SyncEngine extends ChangeNotifier {
   Future<void> syncNow({bool force = false}) async {
     if (syncing) return;
     if (!SubscriptionService.instance.canAccessMultiDeviceSync) {
-      lastError = 'Multi-device cloud sync requires Silver plan or above';
-      notifyListeners();
-      return;
+      final session = Repository.instance.session;
+      if (session.token != null && session.cloudBusinessId != null) {
+        await SubscriptionService.instance.autoSyncWithServer();
+      }
+      if (!SubscriptionService.instance.canAccessMultiDeviceSync) {
+        lastError = 'Multi-device cloud sync requires Silver plan or above';
+        notifyListeners();
+        return;
+      }
     }
     syncing = true;
     lastError = null;

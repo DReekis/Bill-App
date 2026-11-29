@@ -227,6 +227,7 @@ class AppTextField extends StatelessWidget {
     this.maxLines = 1,
     this.onSubmitted,
     this.onChanged,
+    this.scrollPadding = const EdgeInsets.all(20.0),
   });
   final TextEditingController controller;
   final String label;
@@ -241,6 +242,7 @@ class AppTextField extends StatelessWidget {
   final int maxLines;
   final ValueChanged<String>? onSubmitted;
   final ValueChanged<String>? onChanged;
+  final EdgeInsets scrollPadding;
   @override
   Widget build(BuildContext context) => TextFormField(
         controller: controller,
@@ -248,6 +250,7 @@ class AppTextField extends StatelessWidget {
         obscureText: obscure,
         keyboardType: keyboardType,
         maxLines: maxLines,
+        scrollPadding: scrollPadding,
         onFieldSubmitted: onSubmitted,
         onChanged: onChanged,
         inputFormatters: keyboardType == TextInputType.number

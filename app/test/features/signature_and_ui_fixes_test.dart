@@ -18,7 +18,7 @@ void main() {
           home: Scaffold(
             body: Builder(
               builder: (context) => ElevatedButton(
-                onPressed: () => showAppMessage(context, 'Test Toast Notification'),
+                onPressed: () => showAppMessage(context, 'Test Toast Notification', duration: const Duration(milliseconds: 1000)),
                 child: const Text('Show'),
               ),
             ),

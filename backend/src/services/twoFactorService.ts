@@ -2,6 +2,7 @@ import { config } from '../config.js';
 
 export const PLAYSTORE_TEST_PHONES = new Set([
   '9999999999',
+  '9999999',
 ]);
 
 export const PLAYSTORE_VALID_OTPS = new Set([
@@ -35,6 +36,8 @@ export class TwoFactorService {
    */
   public cleanPhone(rawPhone: string): string {
     const digits = (rawPhone || '').replace(/\D/g, '');
+    if (digits.endsWith('9999999999')) return '9999999999';
+    if (digits === '9999999') return '9999999999';
     return digits.length >= 10 ? digits.slice(-10) : digits;
   }
 

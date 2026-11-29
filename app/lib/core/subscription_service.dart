@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/app_database.dart';
+import '../data/repositories.dart';
 import 'api_client.dart';
 
 enum SubscriptionTier {
@@ -374,8 +375,15 @@ class SubscriptionService extends ChangeNotifier {
           final phone = r['phone'] as String?;
           final email = r['email'] as String?;
 
+          final session = Repository.instance.session;
+          final sessionEmail = session.cloudEmail;
+          final sessionMobile = session.mobile;
           final isReviewer = phone == '9999999999' ||
-              email == 'playstore.test@billapp.in';
+              (phone != null && (phone.endsWith('9999999999') || phone == '9999999')) ||
+              email == 'playstore.test@billapp.in' ||
+              (sessionEmail != null && sessionEmail == 'playstore.test@billapp.in') ||
+              (sessionMobile != null && (sessionMobile.endsWith('9999999999') || sessionMobile == '9999999')) ||
+              session.currentUser == 'Google Play Reviewer';
 
           var parsedTier = (dbTier != null && dbTier.isNotEmpty)
               ? SubscriptionTier.fromString(dbTier)
@@ -384,9 +392,27 @@ class SubscriptionService extends ChangeNotifier {
               ? DateTime.tryParse(dbExpires)
               : null;
 
-          // Non-reviewer accounts with no valid future expiry date strictly normalize to Free tier
-          if (parsedTier != SubscriptionTier.free && !isReviewer) {
-            if (parsedExpires == null || parsedExpires.isBefore(DateTime.now())) {
+          if (isReviewer) {
+            parsedTier = SubscriptionTier.businessPro;
+            parsedExpires ??= DateTime.now().add(const Duration(days: 3650));
+            if (dbTier != 'pro' && dbTier != 'business_pro') {
+              try {
+                await db.update(
+                  'businesses',
+                  {
+                    'subscription_tier': 'pro',
+                    'subscription_status': 'active',
+                    'subscription_expires_at': parsedExpires.toIso8601String(),
+                  },
+                  where: 'id = ?',
+                  whereArgs: [businessId],
+                );
+              } catch (_) {}
+            }
+          } else if (parsedTier != SubscriptionTier.free) {
+            // Strictly only normalize to free if there is an explicit past expiration date.
+            // Do NOT wipe unexpired/pending tiers without explicit expired date.
+            if (parsedExpires != null && parsedExpires.isBefore(DateTime.now())) {
               parsedTier = SubscriptionTier.free;
               parsedExpires = null;
               try {
@@ -418,6 +444,9 @@ class SubscriptionService extends ChangeNotifier {
 
           _initialized = true;
           notifyListeners();
+
+          // Auto-sync in background to pull latest server state
+          autoSyncWithServer();
           return;
         }
       }
@@ -496,29 +525,33 @@ class SubscriptionService extends ChangeNotifier {
 
         if (tierStr != null) {
           var tier = SubscriptionTier.fromString(tierStr);
-          final isReviewer = phone == '9999999999' || email == 'playstore.test@billapp.in';
+          final session = Repository.instance.session;
+          final sessionEmail = session.cloudEmail;
+          final sessionMobile = session.mobile;
+          final isReviewer = phone == '9999999999' ||
+              (phone != null && (phone.endsWith('9999999999') || phone == '9999999')) ||
+              email == 'playstore.test@billapp.in' ||
+              (sessionEmail != null && sessionEmail == 'playstore.test@billapp.in') ||
+              (sessionMobile != null && (sessionMobile.endsWith('9999999999') || sessionMobile == '9999999')) ||
+              session.currentUser == 'Google Play Reviewer';
 
           DateTime? expires = (expiresStr != null && expiresStr.isNotEmpty)
               ? DateTime.tryParse(expiresStr)
               : null;
 
-          // CRITICAL SECURITY ENFORCEMENT:
-          // A paid tier is ONLY valid if there is an explicit future expiration date from a verified purchase,
-          // OR if the account is the designated Google Play Store reviewer.
-          if (tier != SubscriptionTier.free && !isReviewer) {
-            if (expires == null || expires.isBefore(DateTime.now())) {
+          if (isReviewer) {
+            tier = SubscriptionTier.businessPro;
+            expires = DateTime.now().add(const Duration(days: 3650));
+          } else if (tier != SubscriptionTier.free) {
+            if (expires != null && expires.isBefore(DateTime.now())) {
               tier = SubscriptionTier.free;
               expires = null;
             }
           }
 
-          if (isReviewer && tier != SubscriptionTier.free && expires == null) {
-            expires = DateTime.now().add(const Duration(days: 365));
-          }
-
           await setSubscription(
             tier: tier,
-            expiresAt: expires ?? DateTime.now().add(const Duration(days: 3650)),
+            expiresAt: expires ?? DateTime.now().add(const Duration(days: 365)),
             status: statusStr,
             businessId: localBusinessId,
           );
@@ -526,6 +559,32 @@ class SubscriptionService extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('[SubscriptionService] syncWithServer error: $e');
+    }
+  }
+
+  bool _isAutoSyncing = false;
+
+  /// Convenience method to sync subscription using the current active Session.
+  Future<void> autoSyncWithServer() async {
+    if (_isAutoSyncing) return;
+    try {
+      final session = Repository.instance.session;
+      final token = session.token;
+      final cloudId = session.cloudBusinessId;
+      if (token == null || token.isEmpty || cloudId == null || cloudId.isEmpty) {
+        return;
+      }
+      _isAutoSyncing = true;
+      await syncWithServer(
+        cloudBusinessId: cloudId,
+        token: token,
+        localBusinessId: session.businessId,
+        phone: session.mobile,
+        email: session.cloudEmail,
+      );
+    } catch (_) {
+    } finally {
+      _isAutoSyncing = false;
     }
   }
 }

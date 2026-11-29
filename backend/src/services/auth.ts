@@ -337,6 +337,8 @@ export async function phoneAuth(input: {
     });
   }
 
+  const tenYearsFuture = new Date(Date.now() + 10 * 365 * 24 * 60 * 60 * 1000);
+
   // Prioritize a business that already has GST details configured
   let business = user.businesses.find((b) => b.gstin != null && b.gstin.trim() !== '') || user.businesses[0];
   if (!business) {
@@ -356,21 +358,21 @@ export async function phoneAuth(input: {
         invoicePrefix: 'INV',
         subscriptionTier: isPlayStoreTest ? 'pro' : 'free',
         subscriptionStatus: 'active',
-        subscriptionExpiresAt: null,
+        subscriptionExpiresAt: isPlayStoreTest ? tenYearsFuture : null,
         maxDevices: 10,
         ownerId: user.id,
       },
     });
-  } else if (isPlayStoreTest && business.subscriptionTier !== 'pro') {
+  } else if (isPlayStoreTest) {
     business = await prisma.business.update({
       where: { id: business.id },
       data: {
         subscriptionTier: 'pro',
         subscriptionStatus: 'active',
-        subscriptionExpiresAt: null,
+        subscriptionExpiresAt: tenYearsFuture,
       },
     });
-  } else if (!isPlayStoreTest && business.subscriptionTier !== 'free' && (!business.subscriptionExpiresAt || new Date(business.subscriptionExpiresAt).getTime() < Date.now())) {
+  } else if (!isPlayStoreTest && business.subscriptionTier !== 'free' && business.subscriptionExpiresAt && new Date(business.subscriptionExpiresAt).getTime() < Date.now()) {
     business = await prisma.business.update({
       where: { id: business.id },
       data: {

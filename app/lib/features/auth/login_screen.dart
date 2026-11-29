@@ -257,15 +257,34 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final cleanPhone = (result.user.phone ?? _phoneController.text).trim();
     final isPlayStoreTest = cleanPhone == '9999999999' ||
-        result.user.email == 'playstore.test@billapp.in';
+        cleanPhone.endsWith('9999999999') ||
+        cleanPhone == '9999999' ||
+        result.user.email == 'playstore.test@billapp.in' ||
+        session.cloudEmail == 'playstore.test@billapp.in';
 
     if (isPlayStoreTest) {
       final bizList = await Repository.instance.allBusinesses();
       int? activeBusinessId;
       for (final b in bizList) {
-        if (b.name == 'Billket Superstore' || b.phone == '9999999999') {
+        if (b.name == 'Billket Superstore' ||
+            b.phone == '9999999999' ||
+            (b.phone != null && (b.phone!.endsWith('9999999999') || b.phone == '9999999')) ||
+            b.email == 'playstore.test@billapp.in') {
           activeBusinessId = b.id;
           break;
+        }
+      }
+
+      if (activeBusinessId != null) {
+        final existing = await Repository.instance.getBusiness(activeBusinessId);
+        if (existing != null) {
+          final updated = existing.copyWith(
+            subscriptionTier: 'pro',
+            subscriptionStatus: 'active',
+            phone: existing.phone ?? '9999999999',
+            email: existing.email ?? 'playstore.test@billapp.in',
+          );
+          await Repository.instance.updateBusiness(updated, businessIdOverride: activeBusinessId);
         }
       }
 
@@ -331,7 +350,10 @@ class _LoginScreenState extends State<LoginScreen> {
             .timeout(const Duration(seconds: 4));
         if (businesses.isNotEmpty) {
           final existing = await Repository.instance.allBusinesses();
-          final isReviewer = cleanPhone.endsWith('9999999999');
+          final isReviewer = isPlayStoreTest ||
+              cleanPhone.endsWith('9999999999') ||
+              cleanPhone == '9999999' ||
+              result.user.email == 'playstore.test@billapp.in';
           for (final dto in businesses) {
             final parsedExp = dto.subscriptionExpiresAt != null ? DateTime.tryParse(dto.subscriptionExpiresAt!) : null;
             final isUnexpiredPaid = parsedExp != null && parsedExp.isAfter(DateTime.now());
@@ -421,10 +443,12 @@ class _LoginScreenState extends State<LoginScreen> {
       if (configured != null) {
         activeBusinessId = configured.id;
       } else {
+        final isRev = isPlayStoreTest || cleanPhone.endsWith('9999999999') || cleanPhone == '9999999';
         final fresh = Business(
           name: result.businessName ?? (cleanPhone.isNotEmpty ? 'User ${cleanPhone.length >= 4 ? cleanPhone.substring(cleanPhone.length - 4) : cleanPhone}\'s Business' : 'My Business'),
           phone: cleanPhone,
-          subscriptionTier: 'free',
+          email: isRev ? 'playstore.test@billapp.in' : null,
+          subscriptionTier: isRev ? 'pro' : 'free',
           subscriptionStatus: 'active',
         );
         activeBusinessId = await Repository.instance.createBusiness(fresh);

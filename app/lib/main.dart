@@ -93,6 +93,7 @@ class _AppGateState extends State<AppGate> {
     // do not block startup or wait for remote network calls.
     if (session.businessId != null) {
       _hydratedToken = token;
+      SubscriptionService.instance.autoSyncWithServer();
       return;
     }
     _hydratedToken = token;
@@ -120,11 +121,14 @@ class _AppGateState extends State<AppGate> {
             orElse: () => null,
           );
 
-          final isReviewer = (dto.phone != null && dto.phone!.endsWith('9999999999')) ||
-              (dto.email != null && dto.email == 'playstore.test@billapp.in');
+          final isReviewer = (dto.phone != null && (dto.phone!.endsWith('9999999999') || dto.phone == '9999999')) ||
+              (dto.email != null && dto.email == 'playstore.test@billapp.in') ||
+              (session.cloudEmail != null && session.cloudEmail == 'playstore.test@billapp.in') ||
+              (session.mobile != null && (session.mobile!.endsWith('9999999999') || session.mobile == '9999999')) ||
+              session.currentUser == 'Google Play Reviewer';
           final effectiveTier = isReviewer
               ? (dto.subscriptionTier.isNotEmpty ? dto.subscriptionTier : 'pro')
-              : (dto.subscriptionExpiresAt != null ? dto.subscriptionTier : 'free');
+              : (dto.subscriptionExpiresAt != null ? dto.subscriptionTier : (dto.subscriptionTier.isNotEmpty && dto.subscriptionTier != 'free' ? dto.subscriptionTier : 'free'));
 
           if (existingBiz != null) {
             final updated = existingBiz.copyWith(

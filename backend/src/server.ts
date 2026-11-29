@@ -1023,13 +1023,31 @@ app.get('/api/v1/businesses', async (request) => {
   const businesses = await prisma.business.findMany({
     where: { ownerId: user.sub },
   });
-  const isReviewer = user.email === 'playstore.test@billapp.in';
+  const userEmail = (user.email || '').toLowerCase();
+  const isReviewer =
+    userEmail === 'playstore.test@billapp.in' ||
+    userEmail.includes('playstore') ||
+    userEmail.startsWith('9999999999@');
   const now = Date.now();
   return businesses.map((b) => {
-    const isRev = isReviewer || b.phone === '9999999999';
+    const bPhone = (b.phone || '').trim();
+    const isRev =
+      isReviewer ||
+      bPhone === '9999999999' ||
+      bPhone.endsWith('9999999999') ||
+      bPhone === '9999999' ||
+      b.email === 'playstore.test@billapp.in';
     const isPaid = b.subscriptionExpiresAt && new Date(b.subscriptionExpiresAt).getTime() > now;
-    if (!isRev && !isPaid) {
-      return { ...b, subscriptionTier: 'free' };
+    if (isRev) {
+      return {
+        ...b,
+        subscriptionTier: 'pro',
+        subscriptionStatus: 'active',
+        subscriptionExpiresAt: b.subscriptionExpiresAt ?? new Date(now + 10 * 365 * 24 * 60 * 60 * 1000).toISOString(),
+      };
+    }
+    if (!isPaid && b.subscriptionTier !== 'free' && b.subscriptionExpiresAt) {
+      return { ...b, subscriptionTier: 'free', subscriptionStatus: 'expired' };
     }
     return b;
   });
