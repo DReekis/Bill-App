@@ -1,10 +1,10 @@
-# PricePilot Bill (Billket)
+# Billket
 
 An enterprise-ready, offline-first billing, invoicing, and business management application designed for Indian retail, wholesale, and distribution businesses.
 
 ---
 
-## 🌟 Key Features
+## Key Features
 
 - **Billing & Invoicing**: Fast GST-compliant invoicing, multi-rate tax calculations (CGST/SGST/IGST), discount handling, and thermal / PDF printing.
 - **Inventory & Stock Management**: Real-time stock tracking, low-stock alerts, multi-category organization, and physical/camera barcode scanner support.
@@ -15,7 +15,7 @@ An enterprise-ready, offline-first billing, invoicing, and business management a
 
 ---
 
-## 🏗️ Architecture & Tech Stack
+## Architecture & Tech Stack
 
 - **Client App (`/app`)**: Built with [Flutter](https://flutter.dev/) (Dart 3.x), targeting Android (smartphones & POS tablets), Windows Desktop, and Web.
   - State Management: `provider`
@@ -29,7 +29,7 @@ An enterprise-ready, offline-first billing, invoicing, and business management a
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -60,7 +60,7 @@ npm run dev
 
 ---
 
-## 📦 Build Instructions
+## Build Instructions
 
 ### Android Build
 ```bash
@@ -92,7 +92,7 @@ npm start
 
 ---
 
-## 🧪 Testing
+## Testing
 
 ### Client Test Suite
 ```bash
