@@ -2,7 +2,7 @@
 # Root .gitignore for Billket / PricePilot Bill
 # -------------------------------------------------------------------------
 
-# Operating System & Editor Files
+# Operating System & IDE Files
 .DS_Store
 Thumbs.db
 *.swp
@@ -14,15 +14,60 @@ Thumbs.db
 *.ipr
 *.iws
 
-PROJECT_STATE.md
-.lib/
+# AI Assistants, Agent Artifacts, Logs & Scratchpads
+.cursor/
+.cursorrules
+.claude/
+CLAUDE.md
+.claude.json
+.gemini/
+.antigravity/
+.system_generated/
+scratch/
+transcripts/
+chat_history/
+prompts/
+ai_docs/
+*.agent.*
+*.ai.*
+
+# Internal Notes, Reports, Status Dumps & Specification Docs
+docs/
+docs/internal/
+docs/archive/
+_archive/
+PROJECT_STATE*.md
+PROJECT_REPORT*.md
+PROJECT_SUMMARY*.md
+HANDOVER*.md
+FIXES_APPLIED*.md
+BUILD_GUIDE*.md
+TESTING_GUIDE*.md
+QA-REPORT*.md
+qa/
+GOOGLE_PLAY_APP_ACCESS_CREDENTIALS*.md
+*CREDENTIALS*.md
+*SECRET*.md
+TODO*.md
+PLAN*.md
+IMPLEMENTATION_PLAN*.md
+WALKTHROUGH*.md
+CHANGELOG_AI*.md
+DEPLOYMENT_AWS_GUIDE*.md
+
+# Specification & Raw Office Documents
+*.docx
+*.doc
+*.xlsx
+*.pptx
+*_extracted/
+*stitch_bizos*
 
 # Node / Backend
 node_modules/
 backend/node_modules/
 dist/
 backend/dist/
-qa/
 backend/prisma/*.db
 backend/prisma/*.db-journal
 backend/prisma/*.db-wal
@@ -42,6 +87,7 @@ yarn-error.log*
 
 # Flutter / Dart Build & Tooling
 .dart_tool/
+.lib/
 app/.lib/
 app/.dart_tool/
 .packages
@@ -53,7 +99,7 @@ app/.pub/
 app/.flutter-plugins
 app/.flutter-plugins-dependencies
 
-# App Build Artifacts
+# App Build Artifacts & Binaries
 build/
 app/build/
 **/build/
@@ -67,7 +113,8 @@ app/android/app/release/
 *.aab
 *.symbols
 *.map.json
-Google_PLAY_APP_ACCESS_CREDENTIALS.md
+app-release.aab
+app-release.apk
 
 # Local Properties & Secret Keys
 app/android/local.properties
@@ -75,7 +122,5 @@ app/android/key.properties
 *.jks
 *.keystore
 
-# Temporary and Scratch Directories
-scratch/
-.system_generated/
+# Temporary & Diagnostics Logs
 *.log
