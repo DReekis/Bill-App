@@ -20,6 +20,17 @@ val newBuildDir: Directory =
 rootProject.layout.buildDirectory.value(newBuildDir)
 
 subprojects {
+    afterEvaluate {
+        val extension = extensions.findByName("android")
+        if (extension != null) {
+            if (extension is com.android.build.gradle.BaseExtension) {
+                extension.compileSdkVersion(36)
+            }
+        }
+    }
+}
+
+subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }

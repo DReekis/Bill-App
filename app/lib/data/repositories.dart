@@ -2490,6 +2490,50 @@ class Repository {
     return id;
   }
 
+  Future<int> recordOtherIncome({
+    required int businessId,
+    required String category,
+    required int amount,
+    required String mode,
+    required String date,
+    String? description,
+    String? payer,
+  }) async {
+    final db = await _database;
+    final id = await db.insert('expenses', {
+      'business_id': businessId,
+      'category': category,
+      'amount': -amount, // Negative expense = Income
+      'mode': mode,
+      'date': date,
+      'description': 'Income: $description',
+      'vendor': payer,
+    });
+    await db.insert('ledger', {
+      'business_id': businessId,
+      'date': date,
+      'account': 'income:$category',
+      'debit': 0,
+      'credit': amount,
+      'ref_type': 'income',
+      'ref_id': id,
+      'note': description,
+    });
+    final account = mode == 'Cash' ? 'cash' : 'bank';
+    await db.insert('ledger', {
+      'business_id': businessId,
+      'date': date,
+      'account': account,
+      'debit': amount,
+      'credit': 0,
+      'ref_type': 'income',
+      'ref_id': id,
+      'note': description,
+    });
+    await _audit(businessId, action: 'create', entity: 'income', entityId: id);
+    return id;
+  }
+
   Future<int> recordPayment({
     required int businessId,
     required String partyType,
@@ -5741,6 +5785,29 @@ class Repository {
               (r['rev'] as num).toInt(),
             ))
         .toList();
+  }
+
+  Future<List<(String, int, int)>> itemWiseSalesReport(int businessId, String fromDate, String toDate) async {
+    final db = await _database;
+    final rows = await db.rawQuery(
+        'SELECT item.name, SUM(item.quantity) as qty, SUM(item.taxable + item.tax) as total '
+        'FROM invoice_items item '
+        'JOIN invoices inv ON inv.id = item.invoice_id '
+        'WHERE inv.business_id = ? AND inv.date >= ? AND inv.date <= ? '
+        'GROUP BY item.name ORDER BY total DESC',
+        [businessId, fromDate, toDate]);
+    return rows.map((r) => (r['name'] as String, (r['qty'] as num).toInt(), (r['total'] as num).toInt())).toList();
+  }
+
+  Future<List<(String, int)>> customerWiseSalesReport(int businessId, String fromDate, String toDate) async {
+    final db = await _database;
+    final rows = await db.rawQuery(
+        'SELECT customer_name, SUM(total) as total '
+        'FROM invoices '
+        'WHERE business_id = ? AND date >= ? AND date <= ? '
+        'GROUP BY customer_name ORDER BY total DESC',
+        [businessId, fromDate, toDate]);
+    return rows.map((r) => (r['customer_name'] as String? ?? 'Walk-in', (r['total'] as num).toInt())).toList();
   }
 
   Future<GstTaxSummary> getGstTaxSummary(int businessId, {DateTime? from, DateTime? to}) async {
