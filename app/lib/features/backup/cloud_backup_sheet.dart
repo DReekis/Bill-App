@@ -51,7 +51,7 @@ class _CloudBackupSheetState extends State<CloudBackupSheet> {
       try {
         final client = ApiClient()
           ..setToken(session.token)
-          ..setBusinessId(session.businessId?.toString());
+          ..setBusinessId(session.cloudBusinessId ?? session.businessId?.toString());
         list = await _backupService.listCloudBackups(clientOverride: client);
       } catch (_) {}
     }
@@ -100,7 +100,7 @@ class _CloudBackupSheetState extends State<CloudBackupSheet> {
     try {
       final client = ApiClient()
         ..setToken(session.token)
-        ..setBusinessId(session.businessId?.toString());
+        ..setBusinessId(session.cloudBusinessId ?? session.businessId?.toString());
 
       setState(() => _statusText = 'Uploading to AWS Cloud Vault...');
       final info = await _backupService.uploadToCloud(clientOverride: client);
@@ -154,7 +154,7 @@ class _CloudBackupSheetState extends State<CloudBackupSheet> {
     try {
       final client = ApiClient()
         ..setToken(session.token)
-        ..setBusinessId(session.businessId?.toString());
+        ..setBusinessId(session.cloudBusinessId ?? session.businessId?.toString());
 
       await _backupService.restoreFromCloud(backupId: backup.id, clientOverride: client);
 

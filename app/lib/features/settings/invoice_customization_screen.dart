@@ -48,6 +48,14 @@ class _InvoiceCustomizationScreenState extends State<InvoiceCustomizationScreen>
 
   static const List<_InvoiceTemplateOption> _templateOptions = [
     _InvoiceTemplateOption(
+      id: 'billkets_choice',
+      name: 'Billkets Choice',
+      tag: 'TALLY E-INVOICE',
+      description: 'Exact Tally Prime e-Invoice layout with IRN/QR header, repeated page headers, GST ledger rows & HSN tax summary.',
+      icon: Icons.verified_rounded,
+      accentColor: Color(0xFF0F172A),
+    ),
+    _InvoiceTemplateOption(
       id: 'tally',
       name: 'Tally Standard',
       tag: 'TALLY ERP/PRIME',

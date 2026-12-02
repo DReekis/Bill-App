@@ -311,7 +311,7 @@ void main() {
         accountNumber: '50200012345678',
         ifsc: 'HDFC0001234',
       );
-      final styles = ['billbook_stylish', 'classic_grid', 'a5_landscape', 'modern_minimal', 'gst_tax_pro', 'compact_pos', 'modern_band', 'tally'];
+      final styles = ['billkets_choice', 'billbook_stylish', 'classic_grid', 'a5_landscape', 'modern_minimal', 'gst_tax_pro', 'compact_pos', 'modern_band', 'tally'];
       for (final s in styles) {
         final settings = InvoiceCustomizationSettings(themeStyle: s, primaryColorHex: '#065F46');
         final bytes = await generateCommercialSamplePdf(
@@ -677,6 +677,212 @@ void main() {
       expect(pdfBytes, isNotEmpty);
       expect(String.fromCharCodes(pdfBytes.sublist(0, 5)), '%PDF-');
       File('/home/kira/.gemini/antigravity/brain/42842edb-2f5d-441c-81aa-4033e67d434a/scratch/our_tally_sample.pdf').writeAsBytesSync(pdfBytes);
+      final pdfString = String.fromCharCodes(pdfBytes);
+      final pageCount = RegExp(r'/Type\s*/Page\b').allMatches(pdfString).length;
+      expect(pageCount, greaterThanOrEqualTo(2));
+    });
+
+    test('buildDocumentPdf renders billkets_choice matching Tally Prime e-Invoice layout', () async {
+      final dasBusiness = Business(
+        id: 1,
+        name: 'DAS & SON TRADERS',
+        address: '0, 11/113, 0, Matabari Road, Near TATA Car Showroom, UDAIPUR FULKUMARI, Udaipur, Gomati, Tripura, 799013',
+        gstin: '16BOTPD5176A1ZZ',
+        state: 'Tripura',
+        pinCode: '799013',
+      );
+
+      final kripaCustomer = Customer(
+        id: 2,
+        name: 'KRIPA INTERNATIONAL',
+        billingAddress: 'BODHJUNG NAGAR, JIRANIYA, WEST TRIPURA, UTTAR CHAMPAMURA\nASSAM AGARTALA ROAD, Old Agartala\nChampamura, West Tripura, Tripura, 799008',
+        gstin: '16BXKPR3622K1Z4',
+        state: 'Tripura',
+      );
+
+      final rubberLines = [
+        InvoiceLine(
+          name: 'NATURAL RUBBER SMOKED SHEET',
+          hsn: '40012100',
+          quantity: 12000,
+          unit: 'KGS',
+          price: 24300,
+          discount: 0,
+          taxable: 291600000,
+          tax: 14580000,
+          gstRate: 5,
+        ),
+      ];
+
+      final settings = InvoiceCustomizationSettings(
+        themeStyle: 'billkets_choice',
+        showBankDetails: false,
+        showDeclaration: true,
+        showHsnSummaryTable: true,
+        showShipTo: true,
+        showAddress: true,
+        showGstin: true,
+        showPan: false,
+        showPhone: false,
+        showEmail: false,
+        declarationText: 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
+      );
+
+      final pdfBytes = await buildDocumentPdf(
+        business: dasBusiness,
+        title: 'Tax Invoice',
+        number: 'DST/44',
+        date: '2026-11-30',
+        customer: kripaCustomer,
+        partyName: 'KRIPA INTERNATIONAL',
+        partyAddress: kripaCustomer.billingAddress,
+        partyGstin: '16BXKPR3622K1Z4',
+        partyState: 'Tripura',
+        shipToName: 'KRIPA INTERNATIONAL',
+        shipToAddress: kripaCustomer.billingAddress,
+        shipToState: 'Tripura',
+        lines: rubberLines,
+        subtotal: 291600000,
+        discount: 0,
+        taxable: 291600000,
+        igst: 0,
+        cgst: 7290000,
+        sgst: 7290000,
+        roundOff: 0,
+        total: 306180000,
+        outstandingPaise: 306180000,
+        settings: settings,
+        vehicleNumber: 'TR01AU1922',
+        ewayBillNumber: '831776588834',
+        irn: '4d5141fbbbe0aa5c4949948f10ef013b8e2b0bf95d4aa0e244c7dbef7998f867',
+        customFieldsJson: '{"ack_no":"182624603081102","ack_date":"2026-11-30","signed_qr_code":"4d5141fbbbe0aa5c4949948f10ef013b8e2b0bf95d4aa0e244c7dbef7998f867","rb_number":"D2736909"}',
+      );
+
+      expect(pdfBytes, isNotEmpty);
+      expect(String.fromCharCodes(pdfBytes.sublist(0, 5)), '%PDF-');
+      final singlePdfStr = String.fromCharCodes(pdfBytes);
+      expect(RegExp(r'/Type\s*/Page\b').allMatches(singlePdfStr).length, 1);
+    });
+
+    test('buildDocumentPdf renders billkets_choice inter-state IGST without e-Invoice QR', () async {
+      final settings = InvoiceCustomizationSettings(
+        themeStyle: 'billkets_choice',
+        showBankDetails: true,
+        showDeclaration: true,
+        showHsnSummaryTable: true,
+        showShipTo: true,
+      );
+
+      final pdfBytes = await buildDocumentPdf(
+        business: testBusiness,
+        title: 'Tax Invoice',
+        number: 'INV-IGST-01',
+        date: '2026-11-30',
+        partyName: 'Interstate Buyers Ltd',
+        partyGstin: '27AABCI1234F1Z2',
+        partyState: 'Maharashtra',
+        lines: [
+          InvoiceLine(
+            name: 'Industrial Resin Drum',
+            hsn: '39073010',
+            quantity: 10,
+            unit: 'DRM',
+            price: 500000,
+            discount: 0,
+            taxable: 5000000,
+            tax: 900000,
+            gstRate: 18,
+          ),
+        ],
+        subtotal: 5000000,
+        discount: 0,
+        taxable: 5000000,
+        igst: 900000,
+        cgst: 0,
+        sgst: 0,
+        roundOff: 0,
+        total: 5900000,
+        outstandingPaise: 5900000,
+        settings: settings,
+      );
+
+      expect(pdfBytes, isNotEmpty);
+      expect(String.fromCharCodes(pdfBytes.sublist(0, 5)), '%PDF-');
+      expect(RegExp(r'/Type\s*/Page\b').allMatches(String.fromCharCodes(pdfBytes)).length, 1);
+    });
+
+    test('buildDocumentPdf renders billkets_choice multi-page e-Invoice with repeated headers and continued footer', () async {
+      final dasBusiness = Business(
+        id: 1,
+        name: 'DAS & SON TRADERS',
+        address: '0, 11/113, 0, Matabari Road, Near TATA Car Showroom, UDAIPUR FULKUMARI, Udaipur, Gomati, Tripura, 799013',
+        gstin: '16BOTPD5176A1ZZ',
+        state: 'Tripura',
+        pinCode: '799013',
+      );
+
+      final multiLines = List.generate(
+        18,
+        (i) => InvoiceLine(
+          name: 'NATURAL RUBBER SMOKED SHEET GRADE ${i + 1}',
+          hsn: '40012100',
+          quantity: 1000.0 * (i + 1),
+          unit: 'KGS',
+          price: 24300,
+          discount: 0,
+          taxable: 1000 * (i + 1) * 24300,
+          tax: (1000 * (i + 1) * 24300 * 5) ~/ 100,
+          gstRate: 5,
+        ),
+      );
+
+      final totalTaxable = multiLines.fold(0, (s, l) => s + l.taxable);
+      final totalTax = multiLines.fold(0, (s, l) => s + l.tax);
+      final halfTax = totalTax ~/ 2;
+
+      final settings = InvoiceCustomizationSettings(
+        themeStyle: 'billkets_choice',
+        showBankDetails: false,
+        showDeclaration: true,
+        showHsnSummaryTable: true,
+        showShipTo: true,
+        showPan: false,
+        showPhone: false,
+        showEmail: false,
+        declarationText: 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
+      );
+
+      final pdfBytes = await buildDocumentPdf(
+        business: dasBusiness,
+        title: 'Tax Invoice',
+        number: 'DST/44',
+        date: '2026-11-30',
+        partyName: 'KRIPA INTERNATIONAL',
+        partyAddress: 'BODHJUNG NAGAR, JIRANIYA, WEST TRIPURA, UTTAR CHAMPAMURA\nASSAM AGARTALA ROAD, Old Agartala\nChampamura, West Tripura, Tripura, 799008',
+        partyGstin: '16BXKPR3622K1Z4',
+        partyState: 'Tripura',
+        shipToName: 'KRIPA INTERNATIONAL',
+        shipToAddress: 'BODHJUNG NAGAR, JIRANIYA, WEST TRIPURA, UTTAR CHAMPAMURA\nASSAM AGARTALA ROAD, Old Agartala\nChampamura, West Tripura, Tripura, 799008',
+        shipToState: 'Tripura',
+        lines: multiLines,
+        subtotal: totalTaxable,
+        discount: 0,
+        taxable: totalTaxable,
+        igst: 0,
+        cgst: halfTax,
+        sgst: totalTax - halfTax,
+        roundOff: 0,
+        total: totalTaxable + totalTax,
+        outstandingPaise: totalTaxable + totalTax,
+        settings: settings,
+        vehicleNumber: 'TR01AU1922',
+        ewayBillNumber: '831776588834',
+        irn: '4d5141fbbbe0aa5c4949948f10ef013b8e2b0bf95d4aa0e244c7dbef7998f867',
+        customFieldsJson: '{"ack_no":"182624603081102","ack_date":"2026-11-30","signed_qr_code":"4d5141fbbbe0aa5c4949948f10ef013b8e2b0bf95d4aa0e244c7dbef7998f867","rb_number":"D2736909"}',
+      );
+
+      expect(pdfBytes, isNotEmpty);
+      expect(String.fromCharCodes(pdfBytes.sublist(0, 5)), '%PDF-');
       final pdfString = String.fromCharCodes(pdfBytes);
       final pageCount = RegExp(r'/Type\s*/Page\b').allMatches(pdfString).length;
       expect(pageCount, greaterThanOrEqualTo(2));

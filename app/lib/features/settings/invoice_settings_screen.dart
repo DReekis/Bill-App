@@ -102,6 +102,8 @@ class _InvoiceSettingsScreenState extends State<InvoiceSettingsScreen> {
 
   String _getTemplateName(String style) {
     switch (style) {
+      case 'billkets_choice':
+        return 'Billkets Choice';
       case 'tally':
         return 'Tally Standard';
       case 'a5_landscape':

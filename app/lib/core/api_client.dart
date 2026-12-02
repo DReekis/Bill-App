@@ -7,7 +7,7 @@ import 'auth_service.dart';
 class ApiClient {
   static const String defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://43.204.237.49',
+    defaultValue: 'http://13.234.99.66',
   );
 
   static final ApiClient instance = ApiClient();
@@ -47,8 +47,14 @@ class ApiClient {
       final saved = prefs.getString(_kBaseUrlKey);
       if (saved != null && saved.trim().isNotEmpty) {
         final clean = _sanitizeUrl(saved);
-        _baseUrl = clean;
-        _cachedBaseUrl = clean;
+        if (clean == 'http://43.204.237.49' || clean == 'https://43.204.237.49') {
+          _baseUrl = defaultBaseUrl;
+          _cachedBaseUrl = defaultBaseUrl;
+          await prefs.setString(_kBaseUrlKey, defaultBaseUrl);
+        } else {
+          _baseUrl = clean;
+          _cachedBaseUrl = clean;
+        }
       }
     } catch (_) {}
   }
@@ -437,9 +443,10 @@ class ApiClient {
   }
 
   Future<void> deleteBackup(String backupId) async {
-    await ensureReady();
-    final uri = Uri.parse('$_baseUrl/api/v1/backup/$backupId');
-    await http.delete(uri, headers: _headers());
+    final res = await delete('/api/v1/backup/$backupId');
+    if (res.statusCode >= 400) {
+      throw Exception(_errorFromResponse(res, 'Failed to delete backup'));
+    }
   }
 
   Future<void> deleteAccount() async {
