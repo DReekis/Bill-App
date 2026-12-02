@@ -807,7 +807,6 @@ class Invoice {
     this.status = 'Finalized',
     this.notes,
     this.irn,
-    this.eWayBillNumber,
     this.isRecurring = false,
     this.lines = const [],
     this.charges = const [],
@@ -851,7 +850,6 @@ class Invoice {
   String status;
   String? notes;
   String? irn;
-  String? eWayBillNumber;
   bool isRecurring;
   List<InvoiceLine> lines;
   List<InvoiceCharge> charges;
@@ -936,7 +934,6 @@ class Invoice {
         'status': status,
         'notes': notes,
         'irn': irn,
-        'eway_bill_number': eWayBillNumber,
         'is_recurring': isRecurring ? 1 : 0,
         'ship_to_name': shipToName,
         'ship_to_address': shipToAddress,
@@ -1018,7 +1015,6 @@ class Invoice {
         status: map['status'] as String? ?? 'Finalized',
         notes: map['notes'] as String?,
         irn: map['irn'] as String?,
-        eWayBillNumber: map['eway_bill_number'] as String?,
         isRecurring: (map['is_recurring'] as int? ?? 0) == 1,
         charges: () {
           try {
